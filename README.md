@@ -61,8 +61,6 @@ while a form is open, refresh before submitting.
 
 ## AI usage
 
-AI Usage
-
 I used ChatGPT to help with the Flask implementation, adjust SQL queries,
 and troubleshoot errors. I also asked it to review the entire project for
 consistency in syntax, naming, and formatting.
