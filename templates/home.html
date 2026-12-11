@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Portfolio Tracker</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2rem; line-height: 1.5; }
+        table { border-collapse: collapse; margin-top: 1rem; }
+        th, td { border: 1px solid #999; padding: 0.5rem 0.8rem; }
+        th { background-color: #eee; text-align: left; }
+        .number { text-align: right; }
+        select, input, button { font: inherit; padding: 0.3rem; }
+        .table-container { overflow-x: auto; }
+        .field label { display: block; }
+        .trade-form form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+    </style>
+</head>
+<body>
+    <h1>Crypto Portfolio Tracker</h1>
+    {% if errorMessage %}
+        <p role="alert" style="color: #a00000;">{{ errorMessage }}</p>
+    {% endif %}
+
+    <section class="trade-form">
+        <!-- Sends the purchase inputs to Flask using POST. -->
+        <h3>Record a Purchase</h3>
+        <form method="post" action="{{ url_for('buy_crypto') }}">
+            <input type="hidden" name="form_token" value="{{ formToken }}">
+            <div class="field">
+                <label for="buy_crypto_id">Cryptocurrency:</label>
+                <select id="buy_crypto_id" name="buy_crypto_id" required>
+                    <option value="">Choose a cryptocurrency</option>
+                    {% for crypto in cryptoChoices %}
+                        <option value="{{ crypto['crypto_id'] }}">
+                            {{ crypto['name'] }} ({{ crypto['symbol'] }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="amount">Amount purchased:</label>
+                <input id="amount" name="amount" type="number" min="0.000001"
+                       step="0.000001" required>
+            </div>
+            <div class="field">
+                <label for="purchase_price">Purchase price per coin (USD):</label>
+                <input id="purchase_price" name="purchase_price" type="number" min="0.001"
+                       step="0.001" required>
+            </div>
+            <button type="submit">Record Purchase</button>
+        </form>
+        <p>Enter your purchase price. Recording a purchase updates this tracker only.</p>
+    </section>
+    <section class="trade-form">
+        <h3>Record a Sale</h3>
+        <form method="post" action="{{ url_for('sell_crypto') }}">
+            <input type="hidden" name="form_token" value="{{ formToken }}">
+            <div class="field">
+                <label for="sell_crypto_id">Cryptocurrency:</label>
+                <select id="sell_crypto_id" name="sell_crypto_id" required>
+                    <option value="">Choose a holding</option>
+                    {% for crypto in sellChoices %}
+                        <option value="{{ crypto['crypto_id'] }}">
+                            {{ crypto['name'] }} ({{ crypto['symbol'] }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="sell_amount">Amount to sell:</label>
+                <input id="sell_amount" name="sell_amount" type="number"
+                       min="0.000001" step="0.000001" required>
+            </div>
+            <button type="submit" {% if not sellChoices %}disabled{% endif %}>Record Sale</button>
+        </form>
+        <p>Sell part to reduce a holding. Enter its full amount or more to sell all.</p>
+        {% if not sellChoices %}<p>No holdings available to sell.</p>{% endif %}
+    </section>
+
+    <h3>View Holdings</h3>
+    <!-- Builds cryptocurrency choices from the rows supplied by Flask. -->
+    <form method="get" action="{{ url_for('show_home') }}">
+        <label for="crypto_id">Cryptocurrency:</label>
+        <select id="crypto_id" name="crypto_id">
+            <option value="">All cryptocurrencies</option>
+            {% for crypto in cryptoChoices %}
+                <option value="{{ crypto['crypto_id'] }}"
+                    {% if crypto['crypto_id']|string == selectedCryptoId %}selected{% endif %}>
+                    {{ crypto['name'] }} ({{ crypto['symbol'] }})
+                </option>
+            {% endfor %}
+        </select>
+        <label for="minimum_cost">Minimum Purchase Cost (USD):</label>
+        <input id="minimum_cost" name="minimum_cost" type="number" min="0"
+               step="0.01" value="{{ minimumCostInput }}">
+        <button type="submit">Show Holdings</button>
+    </form>
+    <p>Leave the minimum blank for no minimum. Otherwise, show holdings at or above that purchase cost.</p>
+
+    <!-- Displays the formatted holdings returned by Python. -->
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Crypto</th>
+                    <th scope="col">Amount</th>
+                    <th scope="col">Average Purchase Price (USD)</th>
+                    <th scope="col">Purchase Cost (USD)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for holding in holdings %}
+                    <tr>
+                        <td>{{ holding['name'] }} ({{ holding['symbol'] }})</td>
+                        <td class="number">{{ holding['amount'] }}</td>
+                        <td class="number">${{ holding['average_purchase_price'] }}</td>
+                        <td class="number">${{ holding['purchase_cost'] }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <p><strong>Total Purchase Cost of displayed holdings (USD): ${{ totalPurchaseCost }}</strong></p>
+
+    {% if not holdings %}
+        {% if not selectedCryptoId and not minimumCostInput %}
+            <p>No holdings yet.</p>
+        {% else %}
+            <p>No holdings match the selected filters.</p>
+        {% endif %}
+    {% endif %}
+
+    <p>Purchase cost is the purchase cost of the quantity currently held,
+       not its current market value.</p>
+</body>
+</html>
